@@ -42,7 +42,7 @@ let vehicleShowBound = false;
 // IMEI в Edit Vehicle подставляется из Vehicle Show, и запрос туда тоже уходит
 // (loadVehicleEdit → requestVehicleShow). Без зарегистрированного обработчика
 // ответ некому принять — колонка IMEI остаётся пустой.
-function bindVehicleShow() {
+export function bindVehicleShow() {
   if (vehicleShowBound) return;
   vehicleShowBound = true;
   onPacket('Vehicle Show', handleVehicleShowPacket, { priority: 5 });
@@ -50,12 +50,14 @@ function bindVehicleShow() {
 
 export function getFleetKeyMap() { return fleetKeyMap; }
 
-/** id устройства -> госномер (для отчётов). */
+/** id ТС / id устройства -> госномер (для отчётов). */
 export function getVehicleNameMap() {
   const map = new Map();
   for (const r of listRows) {
-    const id = r.deviceid != null ? String(r.deviceid) : (r.id != null ? String(r.id) : null);
-    if (id != null && r.number != null && r.number !== '') map.set(id, String(r.number));
+    if (r.number == null || r.number === '') continue;
+    const name = String(r.number);
+    if (r.deviceid != null && !map.has(String(r.deviceid))) map.set(String(r.deviceid), name);
+    if (r.id != null) map.set(String(r.id), name); // отчёты шлют selectedvihicleid — id ТС приоритетнее
   }
   return map;
 }

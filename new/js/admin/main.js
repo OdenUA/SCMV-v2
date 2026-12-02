@@ -219,7 +219,9 @@ if (copySqlBtn) {
   copySqlBtn.addEventListener('click', async () => {
     const out = document.getElementById('sqlOutput');
     if (!out) return;
-    const ok = await copyToClipboard(out.textContent || '');
+    // Обёртка ``` — блок кода при вставке в Telegram
+    const sql = (out.textContent || '').trim();
+    const ok = await copyToClipboard('```\n' + sql + '\n```');
     if (ok) showToast('SQL скопирован в буфер обмена');
   });
 }

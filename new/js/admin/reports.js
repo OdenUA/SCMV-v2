@@ -5,7 +5,8 @@
 import { onPacket, sendRequest, echoValue } from '../core/ws.js';
 import { auth } from '../core/auth.js';
 import { showToast } from '../core/utils.js';
-import { getVehicleNameMap, requestVehicleShow } from './vehicle-list.js';
+import { bindVehicleShow, getVehicleNameMap, requestVehicleShow } from './vehicle-list.js';
+import { state } from '../app/state.js';
 
 const CONCURRENCY = 12;
 const REQUEST_TIMEOUT_MS = 60000;
@@ -73,6 +74,31 @@ export function initReports() {
 
   onPacket('Startstop accumulation', handleMileageResponse, { priority: 5 });
   onPacket('Startstop Sum Result', handleMileageResponse, { priority: 5 });
+  // Справочник Vehicle Show нужен для имён ТС в шапке, даже если «Список ТС» не открывали
+  bindVehicleShow();
+}
+
+/**
+ * Имена ТС (id -> госномер): справочник «Списка ТС» + список ТС дашборда «Мониторинг».
+ * Собирается заново при каждом вызове — ответ Vehicle Show может прийти во время прогона.
+ */
+function collectVehicleNames() {
+  const map = new Map();
+  try {
+    const vehicles = (state && Array.isArray(state.vehicles)) ? state.vehicles : [];
+    vehicles.forEach((v) => {
+      if (!v || v.id == null || v.number == null || v.number === '') return;
+      map.set(String(v.id), String(v.number));
+    });
+  } catch (e) {
+    console.warn('reports: имена из списка ТС дашборда недоступны', e);
+  }
+  try {
+    getVehicleNameMap().forEach((name, id) => map.set(id, name));
+  } catch (e) {
+    console.warn('reports: имена из Vehicle Show недоступны', e);
+  }
+  return map;
 }
 
 function showProgress(current, total) {
@@ -169,7 +195,7 @@ function startMileageRun(deviceIds, year, month) {
   const dates = generateMonthDates(year, month);
 
   // имена ТС: кэш из Vehicle Show + дозапрос, если чего-то не хватает
-  const nameMap = getVehicleNameMap();
+  const nameMap = collectVehicleNames();
   const missing = deviceIds.some((id) => !nameMap.has(String(id)));
   if (missing) {
     try { requestVehicleShow(); } catch (e) { console.warn('requestVehicleShow failed', e); }
@@ -368,6 +394,12 @@ function vehicleLabel(deviceId) {
 function finalizeMileageReport() {
   stopWatchdog();
   reportInProgress = false;
+  // актуализировать имена: дозапрошенный Vehicle Show мог прийти уже после старта
+  try {
+    collectVehicleNames().forEach((name, id) => reportData.nameMap.set(id, name));
+  } catch (e) {
+    console.warn('reports: обновление имён ТС не удалось', e);
+  }
   showToast('✅ Отчёт сформирован!');
 
   try {
