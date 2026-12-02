@@ -10,7 +10,7 @@ import { getVehicleNameMap, requestVehicleShow } from './vehicle-list.js';
 const CONCURRENCY = 12;
 const REQUEST_TIMEOUT_MS = 60000;
 // Список устройств по умолчанию в поле отчёта
-const DEFAULT_DEVICE_IDS = '812, 747, 1629, 766, 1260, 1652, 676, 1765';
+const DEFAULT_DEVICE_IDS = '812, 747, 1629, 766, 1260, 1652, 676, 1765, 730';
 
 let reportInProgress = false;
 let reportKind = 'monthly-mileage';

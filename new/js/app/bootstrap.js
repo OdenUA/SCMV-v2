@@ -60,6 +60,17 @@ export function initDashboard(opts = {}) {
     mapDistanceOnly: !!opts.mapDistanceOnly,
   });
 
+  // Админка держит собственную #sqlModal вне секций. Дубликат из шаблона убираем:
+  // иначе getElementById находит модалку внутри скрытой секции «Мониторинг»
+  // и SQL (например, из «Отчёты → Поиск аномалий») открывается невидимым.
+  try {
+    const dupSql = mount.querySelector('#sqlModal');
+    const hasOuterSql = Array.from(document.querySelectorAll('#sqlModal')).some((m) => !mount.contains(m));
+    if (dupSql && hasOuterSql) dupSql.remove();
+  } catch (e) {
+    console.warn('sqlModal dedup error', e);
+  }
+
   if (!requireSession()) throw new Error('No session');
   initAuth();
   initModals();
